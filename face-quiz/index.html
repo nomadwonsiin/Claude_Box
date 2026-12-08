@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>얼굴 조각 퀴즈</title>
+<meta name="claude:search" content="사진을 올리면 얼굴의 눈, 코, 입 같은 일부만 랜덤으로 확대해 보여주는 인물 맞히기 퀴즈입니다. 힌트를 누를 때마다 화면이 넓어지고, 정답 공개를 누르면 전체 사진과 이름이 나옵니다. 퀴즈쇼 무대처럼 붉은 배경에 큰 화면을 둔 모임용 진행 도구입니다. 사진은 브라우저 안에서만 처리됩니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 모임 진행용 퀴즈쇼, 신나고 단순하게
+   IDEA: 무대 위 대형 스크린, 그 안의 작은 엿보기 창이 힌트마다 넓어진다
+   PICTURE: 문제 화면 자체(크게 확대된 얼굴 조각)
+   COLOUR and TYPE: 무대 커튼 진홍 + 흰 스크린 + 조명 노랑, Black Han Sans + Noto Sans KR
+   LAYOUT: 위에 작은 제목, 가운데 큰 스크린, 아래 진행 버튼 한 줄 */
+:root{color-scheme:light dark;--bg:light-dark(#9e0f2a,#4a0612);--bg2:light-dark(#7d0b20,#320309);--ink:#fff;--card:light-dark(#fff,#1b1416);--cink:light-dark(#1a1214,#f6eef0);--mute:light-dark(#6c5a5e,#b8a6aa);--acc:#ffd23f;--line:light-dark(#ead9dc,#3a2a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,var(--bg) 40%,var(--bg2));color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Black Han Sans",sans-serif;margin:0;letter-spacing:.01em}
+h1 span{color:var(--acc)}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.sub{margin:6px 0 0;opacity:.85}
+button,.btn{font:inherit;font-weight:800;min-height:44px;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;background:var(--card);color:var(--cink)}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.go{background:var(--acc);color:#2a1a00}
+button.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+button:disabled{opacity:.45;cursor:default}
+.panel{background:var(--card);color:var(--cink);border-radius:22px;padding:clamp(16px,3vw,28px);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.drop{border:3px dashed var(--line);border-radius:16px;padding:32px 16px;text-align:center;cursor:pointer;transition:background .2s}
+.drop.on{background:light-dark(#fff4cc,#3a3010)}
+.drop b{font:400 26px/1.2 "Black Han Sans",sans-serif;display:block;margin-bottom:6px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.status{margin:14px 0 0;color:var(--mute);font-size:14px;min-height:1.5em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.item{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:light-dark(#faf6f7,#241b1d)}
+.item img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.item input{width:100%;border:0;border-top:1px solid var(--line);padding:10px;font:600 16px "Noto Sans KR",sans-serif;background:transparent;color:inherit}
+.item .x{position:absolute;top:6px;right:6px;min-height:32px;width:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
+.tag{position:absolute;left:6px;top:6px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--acc);color:#2a1a00}
+.tag.no{background:#ddd;color:#333}
+.opts{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.opts label{display:flex;gap:8px;align-items:center;font-size:15px}
+.opts select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--cink);padding:0 10px}
+.opts .go{margin-left:auto}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+#game[hidden],#setup[hidden],#end[hidden]{display:none}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+.screen{position:relative;aspect-ratio:4/3;background:#000;border-radius:22px;overflow:hidden;border:6px solid var(--acc);box-shadow:0 0 0 6px rgba(0,0,0,.25),0 30px 60px rgba(0,0,0,.4)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.answer{position:absolute;left:0;right:0;bottom:0;padding:18px 20px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:400 clamp(30px,6vw,60px)/1.1 "Black Han Sans",sans-serif;text-align:center;transform:translateY(100%);transition:transform .35s}
+.answer.show{transform:none}
+.side{display:grid;gap:12px}
+.count{font:400 22px/1 "Black Han Sans",sans-serif}
+.count small{font:600 14px "Noto Sans KR",sans-serif;opacity:.8;display:block;margin-top:6px}
+.meter{display:flex;gap:6px}.meter i{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.25)}.meter i.on{background:var(--acc)}
+.side button{width:100%}
+.keys{font-size:13px;opacity:.8;margin:0}
+kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding:0 5px}
+.done{text-align:center;padding:40px 16px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:1fr 1fr}.side .count,.side .meter,.side .keys{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.answer{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <div class="top">
+    <div><h1>얼굴 <span>조각</span> 퀴즈</h1><p class="sub">일부만 보고 누구인지 맞혀 보세요</p></div>
+    <button class="ghost" id="back" hidden>사진 다시 고르기</button>
+  </div>
+
+  <section id="setup" class="panel">
+    <label class="drop" id="drop">
+      <b>사진을 여기에 끌어다 놓기</b>
+      <span>또는 눌러서 여러 장 고르기 · 파일 이름이 정답이 돼요 (예: 홍길동.jpg)</span>
+      <input type="file" id="file" accept="image/*" multiple>
+    </label>
+    <p class="status" id="status">얼굴 인식 준비 중…</p>
+    <div class="grid" id="list"></div>
+    <div class="opts">
+      <label>힌트 단계 <select id="steps"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+      <label>처음 보여줄 부위 <select id="part"><option value="any">랜덤</option><option value="eye">눈</option><option value="eyes">두 눈</option><option value="nose">코</option><option value="mouth">입</option><option value="brow">눈썹</option></select></label>
+      <button class="go" id="start" disabled>퀴즈 시작</button>
+    </div>
+    <p class="note">사진은 이 브라우저 안에서만 처리되고 어디에도 올라가지 않아요. 얼굴을 못 찾은 사진은 가운데 근처를 랜덤으로 잘라 보여줍니다.</p>
+  </section>
+
+  <section id="end" class="panel done" hidden><h1>끝!</h1><p id="endmsg"></p><p><button class="go" id="again">다시 섞어서 하기</button></p></section>
+
+  <section id="game" hidden>
+    <div class="stage">
+      <div class="screen"><canvas id="cv"></canvas><div class="answer" id="ans"></div></div>
+      <div class="side">
+        <div class="count" id="count"></div>
+        <div class="meter" id="meter"></div>
+        <button class="go" id="hint">힌트: 더 넓게 보기</button>
+        <button id="reveal">정답 공개</button>
+        <button id="reroll">다른 부위 보기</button>
+        <button id="next">다음 문제</button>
+        <p class="keys"><kbd>Space</kbd> 힌트 · <kbd>Enter</kbd> 정답 · <kbd>→</kbd> 다음</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="face-api.js"></script>
+<script src="models.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PARTS={eye:'눈',eyes:'두 눈',nose:'코',mouth:'입',brow:'눈썹'};
+let items=[],ready=false,queue=Promise.resolve(),done=0;
+let modelDone;const modelP=new Promise(r=>modelDone=r);
+let order=[],qi=0,step=0,cur=null,anim=0;
+
+// 얼굴 인식 모델 로드 (실패하면 랜덤 크롭으로 동작)
+(async()=>{
+  try{
+    if(!window.faceapi)throw new Error('no lib');
+    const M=window.FACE_MODELS;if(!M)throw new Error('no models');
+    const dec=m=>{const b=atob(m.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return faceapi.tf.io.decodeWeights(u.buffer,m.specs)};
+    faceapi.nets.tinyFaceDetector.loadFromWeightMap(dec(M.tiny));
+    faceapi.nets.faceLandmark68TinyNet.loadFromWeightMap(dec(M.lm));
+    ready=true;setStatus('얼굴 인식 준비 완료 · 사진을 올려 주세요');
+  }catch(e){ready=false;setStatus('얼굴 인식을 불러오지 못해 랜덤 크롭으로 진행해요');}
+  modelDone();
+})();
+function setStatus(t){$('status').textContent=t}
+
+function nameFrom(f){return f.replace(/\.[^.]+$/,'').replace(/\s*\(\d+\)$/,'').replace(/[_-]+/g,' ').replace(/\s*\d+$/,'').trim()||'이름 없음'}
+
+function addFiles(files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));
+  for(const f of imgs){
+    const it={id:Math.random().toString(36).slice(2),url:URL.createObjectURL(f),name:nameFrom(f.name),regions:null,img:null};
+    items.push(it);
+    queue=queue.then(()=>analyze(it));
+  }
+  render();
+}
+
+function loadImg(url){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url})}
+
+function box(pts,padX,padY,img){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const p of pts){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+  const w=x1-x0,h=y1-y0;
+  return {x:x0-w*padX,y:y0-h*padY,w:w*(1+2*padX),h:h*(1+2*padY)};
+}
+
+async function analyze(it){
+  try{it.img=await loadImg(it.url)}catch(e){it.regions=[];render();return}
+  await modelP;
+  it.regions=[];
+  if(ready){
+    try{
+      const res=await faceapi.detectAllFaces(it.img,new faceapi.TinyFaceDetectorOptions({inputSize:512,scoreThreshold:0.35})).withFaceLandmarks(true);
+      if(res.length){
+        const r=res.sort((a,b)=>b.detection.box.area-a.detection.box.area)[0];
+        const p=r.landmarks.positions,fb=r.detection.box;
+        const s=(a,b)=>p.slice(a,b);
+        it.face={x:fb.x,y:fb.y,w:fb.width,h:fb.height};
+        it.regions=[
+          {k:'eye',r:box(s(36,42),.6,1.6)},{k:'eye',r:box(s(42,48),.6,1.6)},
+          {k:'eyes',r:box(s(36,48),.15,1.2)},
+          {k:'nose',r:box(s(27,36),.6,.15)},
+          {k:'mouth',r:box(s(48,60),.3,.6)},
+          {k:'brow',r:box(s(17,27),.1,1.2)}
+        ];
+      }
+    }catch(e){}
+  }
+  done++;setStatus(`${items.length}장 중 ${Math.min(done,items.length)}장 분석 완료`+(ready?` · 얼굴 찾음 ${items.filter(i=>i.regions&&i.regions.length).length}장`:''));
+  render();
+}
+
+function render(){
+  $('list').innerHTML=items.map(it=>{
+    const st=it.regions===null?'<span class="tag no">분석 중</span>':it.regions.length?'<span class="tag">얼굴 인식</span>':'<span class="tag no">랜덤 크롭</span>';
+    return `<div class="item" data-id="${it.id}"><img src="${it.url}" alt="">${st}<button class="x" aria-label="삭제">×</button><input value="${esc(it.name)}" aria-label="정답 이름"></div>`
+  }).join('');
+  $('start').disabled=!items.length||items.some(i=>i.regions===null);
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+$('list').addEventListener('input',e=>{const el=e.target.closest('.item');const it=items.find(i=>i.id===el.dataset.id);if(it)it.name=e.target.value});
+$('list').addEventListener('click',e=>{if(!e.target.classList.contains('x'))return;const id=e.target.closest('.item').dataset.id;const i=items.findIndex(x=>x.id===id);if(i>=0){URL.revokeObjectURL(items[i].url);items.splice(i,1);done=Math.max(0,done-1);render()}});
+$('file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const drop=$('drop');
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+
+// ---- 게임 ----
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function pickStart(it){
+  const W=it.img.naturalWidth,H=it.img.naturalHeight,want=$('part').value;
+  if(it.regions.length){
+    let c=it.regions.filter(r=>want==='any'||r.k===want);
+    if(!c.length)c=it.regions;
+    const g=c[Math.random()*c.length|0];
+    // 너무 작은 조각은 흐려지므로 최소 크기 보장
+    const mn=Math.min(W,H)*0.12,r={...g.r};
+    if(r.w<mn){r.x-=(mn-r.w)/2;r.w=mn}if(r.h<mn*0.6){r.y-=(mn*0.6-r.h)/2;r.h=mn*0.6}
+    return {r,label:PARTS[g.k]};
+  }
+  const m=Math.min(W,H),sz=m*(0.18+Math.random()*0.12);
+  return {r:{x:W*0.2+Math.random()*(W*0.6-sz),y:H*0.15+Math.random()*(H*0.55-sz),w:sz,h:sz},label:'랜덤 조각'};
+}
+
+// 화면 비율(4:3)에 맞추고 사진 안으로 넣기
+function fit(r,W,H,asp){
+  let {x,y,w,h}=r;const cx=x+w/2,cy=y+h/2;
+  if(w/h<asp)w=h*asp;else h=w/asp;
+  return {x:cx-w/2,y:cy-h/2,w,h};
+}
+function lerp(a,b,t){return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,w:a.w+(b.w-a.w)*t,h:a.h+(b.h-a.h)*t}}
+
+function full(it,asp){
+  const W=it.img.naturalWidth,H=it.img.naturalHeight;
+  return fit({x:0,y:0,w:W,h:H},W,H,asp);
+}
+function target(){
+  const cv=$('cv'),asp=cv.clientWidth/cv.clientHeight||4/3,n=+$('steps').value;
+  const a=fit(cur.start.r,0,0,asp),z=full(cur.it,asp);
+  if(cur.revealed)return z;
+  // 단계마다 넓이를 기하급수로 키움 (마지막 단계 직전까지)
+  const t=step/n;const k=Math.pow(z.w/a.w,t);
+  const w=a.w*k,h=a.h*k;
+  const cx=a.x+a.w/2+(z.x+z.w/2-(a.x+a.w/2))*t*t,cy=a.y+a.h/2+(z.y+z.h/2-(a.y+a.h/2))*t*t;
+  return {x:cx-w/2,y:cy-h/2,w,h};
+}
+let view=null;
+function draw(r){
+  const cv=$('cv'),d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==W*d||cv.height!==H*d){cv.width=W*d;cv.height=H*d}
+  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.fillStyle='#000';c.fillRect(0,0,W,H);
+  c.imageSmoothingQuality='high';
+  const s=W/r.w;c.drawImage(cur.it.img,-r.x*s,-r.y*s,cur.it.img.naturalWidth*s,cur.it.img.naturalHeight*s);
+  view=r;
+}
+function go(instant){
+  const to=target();cancelAnimationFrame(anim);
+  if(instant||!view||matchMedia('(prefers-reduced-motion: reduce)').matches){draw(to);return}
+  const from=view,t0=performance.now(),D=600;
+  const tick=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3);draw(lerp(from,to,e));if(t<1)anim=requestAnimationFrame(tick)};
+  anim=requestAnimationFrame(tick);
+}
+function ui(){
+  const n=+$('steps').value;
+  $('count').innerHTML=`${qi+1} / ${order.length}<small>${esc(cur.start.label)}${cur.revealed?' · 정답 공개':` · 힌트 ${step}/${n}`}</small>`;
+  $('meter').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<step||cur.revealed?'on':''}"></i>`).join('');
+  $('hint').disabled=cur.revealed||step>=n;
+  $('reroll').disabled=cur.revealed;
+  $('ans').textContent=cur.it.name;$('ans').classList.toggle('show',cur.revealed);
+  $('next').textContent=qi+1<order.length?'다음 문제':'끝내기';
+}
+function load(){
+  cur={it:order[qi],start:pickStart(order[qi]),revealed:false};step=0;view=null;go(true);ui();
+}
+function start(){
+  order=shuffle(items.slice());qi=0;
+  $('setup').hidden=true;$('game').hidden=false;$('back').hidden=false;
+  requestAnimationFrame(load);
+}
+function next(){
+  if(qi+1>=order.length){finish();return}
+  qi++;load();
+}
+function finish(){
+  cancelAnimationFrame(anim);
+  $('game').hidden=true;$('end').hidden=false;
+  $('endmsg').textContent=`${order.length}문제를 모두 풀었어요.`;
+}
+$('start').onclick=start;
+$('again').onclick=()=>{$('end').hidden=true;start()};
+$('hint').onclick=()=>{const n=+$('steps').value;if(step<n){step++;go();ui()}};
+$('reveal').onclick=()=>{cur.revealed=true;go();ui()};
+$('reroll').onclick=()=>{cur.start=pickStart(cur.it);step=0;go();ui()};
+$('next').onclick=next;
+$('back').onclick=()=>{cancelAnimationFrame(anim);$('game').hidden=true;$('end').hidden=true;$('setup').hidden=false;$('back').hidden=true};
+addEventListener('keydown',e=>{
+  if($('game').hidden||!cur||e.target.matches('input,select'))return;
+  if(e.key===' '){e.preventDefault();$('hint').click()}
+  else if(e.key==='Enter'){e.preventDefault();$('reveal').click()}
+  else if(e.key==='ArrowRight'){e.preventDefault();next()}
+});
+const ro=new ResizeObserver(()=>{if(cur&&!$('game').hidden)go(true)});ro.observe($('cv'));
+}
+</script>
+</body>
+</html>
