@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>얼굴 조각 퀴즈</title>
-<meta name="claude:search" content="사진을 올리면 얼굴의 눈, 코, 입 같은 일부만 랜덤으로 확대해 보여주는 인물 맞히기 퀴즈입니다. 힌트를 누를 때마다 화면이 넓어지고, 정답 공개를 누르면 전체 사진과 이름이 나옵니다. 퀴즈쇼 무대처럼 붉은 배경에 큰 화면을 둔 모임용 진행 도구입니다. 사진은 브라우저 안에서만 처리됩니다.">
+<title>얼굴 조각 퀴즈 v2</title>
+<meta name="claude:search" content="사진을 올리면 얼굴의 눈, 코, 입 같은 일부만 랜덤으로 확대해 보여주는 인물 맞히기 퀴즈입니다. 힌트를 누를 때마다 넓게 보기, 모자이크가 선명해지기, 타일 열기, 스포트라이트 중 한 방식으로 조금씩 드러나고, 이름 초성 힌트와 제한 시간, 효과음이 있습니다. 정답 공개를 누르면 전체 사진과 이름이 나옵니다. 퀴즈쇼 무대처럼 붉은 배경에 큰 화면을 둔 모임용 진행 도구입니다. 사진은 브라우저 안에서만 처리됩니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -63,10 +63,21 @@ button:disabled{opacity:.45;cursor:default}
 .keys{font-size:13px;opacity:.8;margin:0}
 kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding:0 5px}
 .done{text-align:center;padding:40px 16px}
-@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:1fr 1fr}.side .count,.side .meter,.side .keys{grid-column:1/-1}}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:1fr 1fr}.side .count,.side .meter,.side .keys,.side #next{grid-column:1/-1}}
 @media(hover:none){.keys{display:none}}
 @media(max-width:600px){.top{margin-bottom:14px}#game .count{font-size:20px}}
-@media(prefers-reduced-motion:reduce){.answer{transition:none}}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:#d9213f}
+.tbar{position:absolute;left:0;top:0;height:7px;background:var(--acc);width:100%}
+.clock{position:absolute;top:14px;left:14px;width:64px;height:64px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;border:3px solid var(--acc);font:400 30px/1 "Black Han Sans",sans-serif;display:grid;place-items:center}
+.clock[hidden],.tbar[hidden]{display:none}
+.clock.hot{background:#d9213f;animation:pulse .5s infinite alternate}
+.clock.paused{opacity:.6}
+.clock.paused::after{content:"멈춤";position:absolute;top:100%;margin-top:4px;font:800 12px "Noto Sans KR",sans-serif;color:#fff;white-space:nowrap;text-shadow:0 1px 3px #000}
+@keyframes pulse{to{transform:scale(1.12)}}
+.cho{position:absolute;bottom:18px;left:50%;max-width:calc(100% - 32px);overflow:hidden;transform:translate(-50%,180%);background:var(--acc);color:#2a1a00;font:400 clamp(24px,4.5vw,44px)/1 "Black Han Sans",sans-serif;padding:12px 22px 10px;border-radius:999px;letter-spacing:.25em;white-space:nowrap;transition:transform .35s cubic-bezier(.3,1.5,.5,1);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.cho.show{transform:translate(-50%,0)}
+@media(max-width:600px){.clock{width:48px;height:48px;font-size:22px;top:10px;left:10px}.cho{bottom:12px;padding:9px 14px 7px}}
+@media(prefers-reduced-motion:reduce){.answer,.cho{transition:none}.clock.hot{animation:none}}
 </style>
 </head>
 <body>
@@ -86,8 +97,11 @@ kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding
     <div class="grid" id="list"></div>
     <p class="need-msg" id="need" aria-live="polite"></p>
     <div class="opts">
+      <label>공개 방식 <select id="mode"><option value="random">문제마다 랜덤</option><option value="zoom">점점 넓게</option><option value="mosaic">모자이크</option><option value="tiles">타일 열기</option><option value="spot">스포트라이트</option></select></label>
       <label>힌트 단계 <select id="steps"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
       <label>처음 보여줄 부위 <select id="part"><option value="any">랜덤</option><option value="eye">눈</option><option value="eyes">두 눈</option><option value="nose">코</option><option value="mouth">입</option><option value="brow">눈썹</option></select></label>
+      <label>제한 시간 <select id="timer"><option value="0">없음</option><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="60">60초</option></select></label>
+      <label><input type="checkbox" id="sound" checked> 효과음</label>
       <button class="go" id="start" disabled>퀴즈 시작</button>
     </div>
     <p class="note">사진은 이 브라우저 안에서만 처리되고 어디에도 올라가지 않아요. 얼굴을 못 찾은 사진은 가운데 근처를 랜덤으로 잘라 보여줍니다.</p>
@@ -97,15 +111,16 @@ kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding
 
   <section id="game" hidden>
     <div class="stage">
-      <div class="screen"><canvas id="cv"></canvas><div class="answer" id="ans"></div></div>
+      <div class="screen"><canvas id="cv"></canvas><div class="tbar" id="tbar"></div><div class="cho" id="choBox" aria-live="polite"></div><button class="clock" id="clock" aria-label="남은 시간, 누르면 멈춤"><b id="sec"></b></button><div class="answer" id="ans"></div></div>
       <div class="side">
         <div class="count" id="count"></div>
         <div class="meter" id="meter"></div>
         <button class="go" id="hint">힌트: 더 넓게 보기</button>
+        <button id="cho">초성 힌트</button>
         <button id="reveal">정답 공개</button>
-        <button id="reroll">다른 부위 보기</button>
+        <button id="reroll">다시 섞기</button>
         <button id="next">다음 문제</button>
-        <p class="keys"><kbd>Space</kbd> 힌트 · <kbd>Enter</kbd> 정답 · <kbd>→</kbd> 다음</p>
+        <p class="keys"><kbd>Space</kbd> 힌트 · <kbd>Enter</kbd> 정답 · <kbd>→</kbd> 다음 · <kbd>C</kbd> 초성 · <kbd>P</kbd> 시간 멈춤</p>
       </div>
     </div>
   </section>
@@ -230,59 +245,193 @@ function pickStart(it){
   return {r:{x:W*0.2+Math.random()*(W*0.6-sz),y:H*0.15+Math.random()*(H*0.55-sz),w:sz,h:sz},label:'랜덤 조각'};
 }
 
-// 화면 비율(4:3)에 맞추고 사진 안으로 넣기
+// 화면 비율에 맞추기
 function fit(r,W,H,asp){
   let {x,y,w,h}=r;const cx=x+w/2,cy=y+h/2;
   if(w/h<asp)w=h*asp;else h=w/asp;
   return {x:cx-w/2,y:cy-h/2,w,h};
 }
 function lerp(a,b,t){return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,w:a.w+(b.w-a.w)*t,h:a.h+(b.h-a.h)*t}}
+function cen(r){return {x:r.x+r.w/2,y:r.y+r.h/2}}
+function full(it,asp){const W=it.img.naturalWidth,H=it.img.naturalHeight;return fit({x:0,y:0,w:W,h:H},W,H,asp)}
+// 얼굴 전체 영역 (못 찾으면 조각 주변을 넓게)
+function faceRect(it,st){
+  if(it.face){const f=it.face;return {x:f.x-f.w*.35,y:f.y-f.h*.55,w:f.w*1.7,h:f.h*1.9}}
+  const c=cen(st.r),m=Math.min(it.img.naturalWidth,it.img.naturalHeight)*.6;
+  return {x:c.x-m/2,y:c.y-m/2,w:m,h:m};
+}
 
-function full(it,asp){
-  const W=it.img.naturalWidth,H=it.img.naturalHeight;
-  return fit({x:0,y:0,w:W,h:H},W,H,asp);
+const MODES={zoom:'점점 넓게',mosaic:'모자이크',tiles:'타일 열기',spot:'스포트라이트'};
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function chosung(s){
+  const a=[...s.trim()];
+  return a.map((ch,i)=>{const c=ch.charCodeAt(0);
+    if(c>=0xAC00&&c<=0xD7A3)return CHO[Math.floor((c-0xAC00)/588)];
+    if(/\s/.test(ch))return ' ';
+    if(/[A-Za-z]/.test(ch))return (i===0||/\s/.test(a[i-1]))?ch.toUpperCase():'_';
+    return ch}).join('');
 }
-function target(){
-  const cv=$('cv'),asp=cv.clientWidth/cv.clientHeight||4/3,n=+$('steps').value;
-  const a=fit(cur.start.r,0,0,asp),z=full(cur.it,asp);
-  if(cur.revealed)return z;
-  // 단계마다 넓이를 기하급수로 키움 (마지막 단계 직전까지)
-  const t=step/n;const k=Math.pow(z.w/a.w,t);
-  const w=a.w*k,h=a.h*k;
-  const cx=a.x+a.w/2+(z.x+z.w/2-(a.x+a.w/2))*t*t,cy=a.y+a.h/2+(z.y+z.h/2-(a.y+a.h/2))*t*t;
-  return {x:cx-w/2,y:cy-h/2,w,h};
+
+// 효과음 (Web Audio로 직접 만든 소리)
+let actx=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){actx=null}}
+function sound(kind){
+  if(!$('sound').checked||!actx)return;
+  try{
+    const t=actx.currentTime;
+    const tone=(f,st,d,type,v,f2)=>{const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.setValueAtTime(f,t+st);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+st+d);g.gain.setValueAtTime(0.0001,t+st);g.gain.exponentialRampToValueAtTime(v,t+st+.01);g.gain.exponentialRampToValueAtTime(.0001,t+st+d);o.connect(g);g.connect(actx.destination);o.start(t+st);o.stop(t+st+d+.05)};
+    if(kind==='tick')tone(1000,0,.07,'square',.06);
+    else if(kind==='hint')tone(380,0,.2,'sine',.15,900);
+    else if(kind==='cho'){tone(660,0,.12,'triangle',.15);tone(990,.1,.18,'triangle',.15)}
+    else if(kind==='buzz'){tone(140,0,.8,'sawtooth',.14);tone(148,0,.8,'sawtooth',.1)}
+    else if(kind==='reveal')[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.4,'triangle',.16));
+  }catch(e){}
 }
-let view=null;
-function draw(r){
-  const cv=$('cv'),d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
-  if(cv.width!==W*d||cv.height!==H*d){cv.width=W*d;cv.height=H*d}
-  const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.fillStyle='#000';c.fillRect(0,0,W,H);
-  c.imageSmoothingQuality='high';
-  const s=W/r.w;c.drawImage(cur.it.img,-r.x*s,-r.y*s,cur.it.img.naturalWidth*s,cur.it.img.naturalHeight*s);
-  view=r;
+
+let A={},snap=true,last=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const off=document.createElement('canvas');
+
+function targets(W,H){
+  const asp=W/H||4/3,n=+$('steps').value,t=step/n,z=full(cur.it,asp);
+  if(cur.revealed)return {view:z,mos:0,spotR:Math.hypot(W,H),cover:0};
+  const fv=fit(cur.fr,0,0,asp);
+  if(cur.mode==='zoom'){
+    // 단계마다 넓이를 기하급수로 키움
+    const a=fit(cur.start.r,0,0,asp),k=Math.pow(z.w/a.w,t),w=a.w*k,h=a.h*k;
+    const ca=cen(a),cz=cen(z),cx=ca.x+(cz.x-ca.x)*t*t,cy=ca.y+(cz.y-ca.y)*t*t;
+    return {view:{x:cx-w/2,y:cy-h/2,w,h},mos:0,spotR:0,cover:0};
+  }
+  if(cur.mode==='mosaic')return {view:fv,mos:5*Math.pow(10,t),spotR:0,cover:0}; // 가로 칸 수 5 → 50
+  if(cur.mode==='spot')return {view:fv,mos:0,spotR:Math.min(W,H)*(.13+.3*t),cover:.94};
+  return {view:fv,mos:0,spotR:0,cover:0};
 }
-function go(instant){
-  const to=target();cancelAnimationFrame(anim);
-  if(instant||!view||matchMedia('(prefers-reduced-motion: reduce)').matches){draw(to);return}
-  const from=view,t0=performance.now(),D=600;
-  const tick=now=>{const t=Math.min(1,(now-t0)/D),e=1-Math.pow(1-t,3);draw(lerp(from,to,e));if(t<1)anim=requestAnimationFrame(tick)};
-  anim=requestAnimationFrame(tick);
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.1,(now-(last||now))/1000);last=now;
+  if(!cur||$('game').hidden)return;
+  const cv=$('cv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!H)return;
+  const T=targets(W,H);
+  if(snap||!A.view||reduce.matches){A={...T,view:{...T.view}};snap=false}
+  else{
+    const k=1-Math.exp(-dt*7);
+    A.view=lerp(A.view,T.view,k);
+    A.mos=T.mos===0?0:(A.mos?A.mos+(T.mos-A.mos)*k:T.mos);
+    A.spotR+=(T.spotR-A.spotR)*k;A.cover+=(T.cover-A.cover)*k;
+  }
+  paint(cv,W,H,now);
+  tickTimer(dt);
 }
+
+function paint(cv,W,H,now){
+  const d=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+  const c=cv.getContext('2d'),img=cur.it.img,r=A.view;
+  c.setTransform(d,0,0,d,0,0);c.fillStyle='#000';c.fillRect(0,0,W,H);
+  if(A.mos>1){
+    const bw=Math.max(2,Math.round(A.mos)),bh=Math.max(2,Math.round(A.mos*H/W));
+    off.width=bw;off.height=bh;const o=off.getContext('2d'),so=bw/r.w;
+    o.fillStyle='#000';o.fillRect(0,0,bw,bh);
+    o.drawImage(img,-r.x*so,-r.y*so,img.naturalWidth*so,img.naturalHeight*so);
+    c.imageSmoothingEnabled=false;c.drawImage(off,0,0,bw,bh,0,0,W,H);c.imageSmoothingEnabled=true;
+  }else{
+    const s=W/r.w;c.imageSmoothingQuality='high';
+    c.drawImage(img,-r.x*s,-r.y*s,img.naturalWidth*s,img.naturalHeight*s);
+  }
+  if(cur.mode==='spot'&&A.cover>.01){
+    const s=W/r.w,fc=cen(cur.fr),bx=(fc.x-r.x)*s,by=(fc.y-r.y)*s;
+    const tt=reduce.matches?0:(now-cur.t0)/1000;
+    const px=bx+W*.17*Math.sin(tt*.7+cur.ph),py=by+H*.15*Math.sin(tt*.53+cur.ph*1.7),R=A.spotR;
+    c.save();c.beginPath();c.rect(0,0,W,H);c.arc(px,py,R,0,Math.PI*2);
+    c.fillStyle=`rgba(0,0,0,${A.cover})`;c.fill('evenodd');
+    const g=c.createRadialGradient(px,py,R*.7,px,py,R);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${A.cover*.85})`);
+    c.beginPath();c.arc(px,py,R,0,Math.PI*2);c.fillStyle=g;c.fill();c.restore();
+  }
+  if(cur.mode==='tiles')paintTiles(c,W,H,now);
+}
+
+// ---- 타일 ----
+function setupTiles(){
+  const n=+$('steps').value,cols=n>=5?5:4,rows=cols-1,N=cols*rows;
+  const cv=$('cv'),asp=(cv.clientWidth/cv.clientHeight)||4/3,fv=fit(cur.fr,0,0,asp),pc=cen(cur.start.r);
+  const tx=Math.min(cols-1,Math.max(0,Math.floor((pc.x-fv.x)/fv.w*cols))),ty=Math.min(rows-1,Math.max(0,Math.floor((pc.y-fv.y)/fv.h*rows)));
+  const first=ty*cols+tx,rest=shuffle([...Array(N).keys()].filter(i=>i!==first));
+  cur.tiles={cols,rows,order:[first,...rest],openAt:Array(N).fill(null)};
+  openTiles(performance.now());
+}
+function openTiles(now){
+  if(!cur.tiles)return;
+  const T=cur.tiles,N=T.order.length,n=+$('steps').value;
+  const k=cur.revealed?N:1+Math.round((N-1)*(step/n)*.8);
+  let j=0;
+  for(let i=0;i<k;i++){const id=T.order[i];if(T.openAt[id]===null)T.openAt[id]=now+(j++)*90}
+}
+function paintTiles(c,W,H,now){
+  const T=cur.tiles;if(!T)return;
+  const tw=W/T.cols,th=H/T.rows;
+  c.save();c.textAlign='center';c.textBaseline='middle';c.font=`${Math.round(Math.min(tw,th)*.5)}px "Black Han Sans",sans-serif`;
+  for(let i=0;i<T.order.length;i++){
+    const at=T.openAt[i];let p=at===null?0:(now-at)/380;
+    if(reduce.matches&&at!==null&&now>=at)p=1;
+    if(p>=1)continue;p=Math.max(0,p);
+    const sc=Math.cos(p*Math.PI/2),x=(i%T.cols)*tw,y=Math.floor(i/T.cols)*th,w=(tw-4)*sc;
+    c.fillStyle=(i+Math.floor(i/T.cols))%2?'#ffd23f':'#f4b400';
+    c.fillRect(x+tw/2-w/2,y+2,w,th-4);
+    if(sc>.35){c.fillStyle='#9e0f2a';c.fillText('?',x+tw/2,y+th/2+2)}
+  }
+  c.restore();
+}
+
+// ---- 타이머 ----
+function tickTimer(dt){
+  const show=cur.limit>0;
+  $('clock').hidden=!show||cur.revealed;$('tbar').hidden=!show;
+  if(!show)return;
+  if(cur.running&&!cur.revealed){
+    cur.left-=dt*1000;
+    const sec=Math.ceil(cur.left/1000);
+    if(sec!==cur.lastSec){if(cur.lastSec!==null&&sec<=5&&sec>0)sound('tick');cur.lastSec=sec}
+    if(cur.left<=0){cur.left=0;cur.running=false;sound('buzz');reveal(true)}
+  }
+  $('sec').textContent=Math.max(0,Math.ceil(cur.left/1000));
+  $('tbar').style.width=(Math.max(0,cur.left)/cur.limit*100)+'%';
+  $('clock').classList.toggle('hot',cur.running&&cur.left<=5000);
+  $('clock').classList.toggle('paused',!cur.running&&cur.left>0&&!cur.revealed);
+}
+function togglePause(){if(!cur||cur.revealed||cur.left<=0||!cur.limit)return;cur.running=!cur.running}
+
+// ---- 진행 ----
 function ui(){
   const n=+$('steps').value;
-  $('count').innerHTML=`${qi+1} / ${order.length}<small>${esc(cur.start.label)}${cur.revealed?' · 정답 공개':` · 힌트 ${step}/${n}`}</small>`;
+  $('count').innerHTML=`${qi+1} / ${order.length}<small>${esc(MODES[cur.mode])}${cur.mode==='zoom'?' · '+esc(cur.start.label):''} · ${cur.revealed?'정답 공개':`힌트 ${step}/${n}`}</small>`;
   $('meter').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<step||cur.revealed?'on':''}"></i>`).join('');
+  $('hint').textContent='힌트: '+{zoom:'더 넓게 보기',mosaic:'더 선명하게',tiles:'타일 더 열기',spot:'불빛 키우기'}[cur.mode];
   $('hint').disabled=cur.revealed||step>=n;
-  $('reroll').disabled=cur.revealed;
+  $('cho').disabled=cur.revealed||cur.cho;
+  $('reroll').disabled=cur.revealed||cur.mode==='mosaic';
+  $('choBox').textContent=chosung(cur.it.name);
+  $('choBox').classList.toggle('show',cur.cho&&!cur.revealed);
   $('ans').textContent=cur.it.name;$('ans').classList.toggle('show',cur.revealed);
   $('next').textContent=qi+1<order.length?'다음 문제':'끝내기';
 }
 function load(){
-  cur={it:order[qi],start:pickStart(order[qi]),revealed:false};step=0;view=null;go(true);ui();
+  const it=order[qi],sel=$('mode').value;
+  const mode=sel==='random'?Object.keys(MODES)[Math.random()*4|0]:sel;
+  const start=pickStart(it),limit=+$('timer').value*1000;
+  cur={it,mode,start,fr:faceRect(it,start),revealed:false,cho:false,ph:Math.random()*6.28,t0:performance.now(),limit,left:limit,running:limit>0,lastSec:null,tiles:null};
+  step=0;if(mode==='tiles')setupTiles();snap=true;ui();
+}
+function reveal(timeout){
+  if(!cur||cur.revealed)return;
+  cur.revealed=true;cur.running=false;
+  if(!timeout)sound('reveal');else setTimeout(()=>sound('reveal'),500);
+  openTiles(performance.now());ui();
 }
 function start(){
+  unlockAudio();
   order=shuffle(items.slice());qi=0;
-  $('setup').hidden=true;$('game').hidden=false;$('back').hidden=false;
+  $('setup').hidden=true;$('end').hidden=true;$('game').hidden=false;$('back').hidden=false;
   requestAnimationFrame(load);
 }
 function next(){
@@ -290,24 +439,35 @@ function next(){
   qi++;load();
 }
 function finish(){
-  cancelAnimationFrame(anim);
   $('game').hidden=true;$('end').hidden=false;
   $('endmsg').textContent=`${order.length}문제를 모두 풀었어요.`;
 }
 $('start').onclick=start;
-$('again').onclick=()=>{$('end').hidden=true;start()};
-$('hint').onclick=()=>{const n=+$('steps').value;if(step<n){step++;go();ui()}};
-$('reveal').onclick=()=>{cur.revealed=true;go();ui()};
-$('reroll').onclick=()=>{cur.start=pickStart(cur.it);step=0;go();ui()};
+$('again').onclick=start;
+$('hint').onclick=()=>{const n=+$('steps').value;if(step<n&&!cur.revealed){step++;sound('hint');openTiles(performance.now());ui()}};
+$('cho').onclick=()=>{if(cur.revealed||cur.cho)return;cur.cho=true;sound('cho');ui()};
+$('reveal').onclick=()=>reveal(false);
+$('reroll').onclick=()=>{
+  if(cur.revealed)return;
+  if(cur.mode==='zoom'){cur.start=pickStart(cur.it);step=0}
+  else if(cur.mode==='tiles'){const T=cur.tiles,open=T.order.filter(i=>T.openAt[i]!==null).length;T.openAt.fill(null);T.order=shuffle(T.order);for(let i=0;i<open;i++)T.openAt[T.order[i]]=performance.now()+i*60}
+  else if(cur.mode==='spot')cur.ph=Math.random()*6.28;
+  ui();
+};
+$('clock').onclick=togglePause;
 $('next').onclick=next;
-$('back').onclick=()=>{cancelAnimationFrame(anim);$('game').hidden=true;$('end').hidden=true;$('setup').hidden=false;$('back').hidden=true};
+$('back').onclick=()=>{$('game').hidden=true;$('end').hidden=true;$('setup').hidden=false;$('back').hidden=true};
 addEventListener('keydown',e=>{
   if($('game').hidden||!cur||e.target.matches('input,select'))return;
-  if(e.key===' '){e.preventDefault();$('hint').click()}
-  else if(e.key==='Enter'){e.preventDefault();$('reveal').click()}
-  else if(e.key==='ArrowRight'){e.preventDefault();next()}
+  const k=e.key;
+  if(k===' '){e.preventDefault();$('hint').click()}
+  else if(k==='Enter'){e.preventDefault();reveal(false)}
+  else if(k==='ArrowRight'){e.preventDefault();next()}
+  else if(k==='c'||k==='C'||k==='ㅊ')$('cho').click();
+  else if(k==='p'||k==='P'||k==='ㅔ')togglePause();
 });
-const ro=new ResizeObserver(()=>{if(cur&&!$('game').hidden)go(true)});ro.observe($('cv'));
+const ro=new ResizeObserver(()=>{snap=true});ro.observe($('cv'));
+requestAnimationFrame(frame);
 }
 </script>
 </body>
