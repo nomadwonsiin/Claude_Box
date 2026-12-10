@@ -60,10 +60,29 @@ button:disabled{opacity:.45;cursor:default}
 .count small{font:600 14px "Noto Sans KR",sans-serif;opacity:.8;display:block;margin-top:6px}
 .meter{display:flex;gap:6px}.meter i{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.25)}.meter i.on{background:var(--acc)}
 .side button{width:100%}
+.side .big{min-height:60px;font-size:19px}
+.side [hidden]{display:none}
+.minor{display:flex;gap:8px}.minor button{flex:1;min-height:44px;font-size:14px;background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55)}
+.lab{font:800 15px "Noto Sans KR",sans-serif;margin:22px 0 10px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mode{position:relative;display:grid;gap:4px;padding:12px;border:2px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .15s,background .15s}
+.mode input{position:absolute;opacity:0;width:1px;height:1px}
+.mode svg{width:100%;height:auto;max-height:70px;border-radius:6px;margin-bottom:4px}
+.mode b{font-size:16px}.mode span{font-size:13px;color:var(--mute);line-height:1.4}
+.mode:has(input:checked){border-color:#d9213f;background:light-dark(#fff4f5,#2a1418);box-shadow:inset 0 0 0 1px #d9213f}
+.mode:has(input:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.more summary{cursor:pointer;font-size:15px;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+.more[open] summary{color:inherit}
+.more>div{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:4px 0 8px}
+#partWrap[hidden]{display:none}
+.intro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;background:rgba(0,0,0,.78);border:3px solid var(--acc);border-radius:20px;padding:18px 28px;text-align:center;transition:opacity .3s,transform .3s;max-width:calc(100% - 40px)}
+.intro.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.intro b{display:block;font:400 clamp(26px,4vw,40px)/1.1 "Black Han Sans",sans-serif;color:var(--acc)}
+.intro span{display:block;margin-top:6px;font-weight:600}
 .keys{font-size:13px;opacity:.8;margin:0}
 kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding:0 5px}
 .done{text-align:center;padding:40px 16px}
-@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:1fr 1fr}.side .count,.side .meter,.side .keys,.side #next{grid-column:1/-1}}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:1fr 1fr}.side .count,.side .meter,.side .keys,.side #next,.side .minor{grid-column:1/-1}}
 @media(hover:none){.keys{display:none}}
 @media(max-width:600px){.top{margin-bottom:14px}#game .count{font-size:20px}}
 .opts input[type=checkbox]{width:22px;height:22px;accent-color:#d9213f}
@@ -77,7 +96,7 @@ kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding
 .cho{position:absolute;bottom:18px;left:50%;max-width:calc(100% - 32px);overflow:hidden;transform:translate(-50%,180%);background:var(--acc);color:#2a1a00;font:400 clamp(24px,4.5vw,44px)/1 "Black Han Sans",sans-serif;padding:12px 22px 10px;border-radius:999px;letter-spacing:.25em;white-space:nowrap;transition:transform .35s cubic-bezier(.3,1.5,.5,1);box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .cho.show{transform:translate(-50%,0)}
 @media(max-width:600px){.clock{width:48px;height:48px;font-size:22px;top:10px;left:10px}.cho{bottom:12px;padding:9px 14px 7px}}
-@media(prefers-reduced-motion:reduce){.answer,.cho{transition:none}.clock.hot{animation:none}}
+@media(prefers-reduced-motion:reduce){.answer,.cho,.intro{transition:none}.clock.hot{animation:none}}
 </style>
 </head>
 <body>
@@ -96,12 +115,21 @@ kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding
     <p class="status" id="status">얼굴 인식 준비 중…</p>
     <div class="grid" id="list"></div>
     <p class="need-msg" id="need" aria-live="polite"></p>
+    <h2 class="lab">공개 방식</h2>
+    <div class="modes" role="radiogroup" aria-label="공개 방식">
+      <label class="mode"><input type="radio" name="mode" value="zoom" checked><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="60" height="40" rx="5" fill="#f3e6e8"/><rect x="14" y="10" width="36" height="24" rx="3" fill="none" stroke="#d9213f" stroke-width="2" stroke-dasharray="4 3"/><rect x="25" y="17" width="14" height="10" rx="2" fill="#d9213f"/></svg><b>점점 넓게</b><span>눈·코·입 조각에서 시작해 넓어져요</span></label>
+      <label class="mode"><input type="radio" name="mode" value="mosaic"><svg viewBox="0 0 64 44" aria-hidden="true"><g><rect x="2" y="2" width="20" height="14" fill="#c99a7c"/><rect x="22" y="2" width="20" height="14" fill="#e0b896"/><rect x="42" y="2" width="20" height="14" fill="#a87b62"/><rect x="2" y="16" width="20" height="14" fill="#e6c2a5"/><rect x="22" y="16" width="20" height="14" fill="#b4826a"/><rect x="42" y="16" width="20" height="14" fill="#d9ad8c"/><rect x="2" y="30" width="20" height="12" fill="#8c5d48"/><rect x="22" y="30" width="20" height="12" fill="#d39c86"/><rect x="42" y="30" width="20" height="12" fill="#6e4a3a"/></g></svg><b>모자이크</b><span>뭉개진 화면이 점점 선명해져요</span></label>
+      <label class="mode"><input type="radio" name="mode" value="tiles"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="60" height="40" rx="5" fill="#e0b896"/><g fill="#ffd23f" stroke="#fff" stroke-width="1.5"><rect x="2" y="2" width="20" height="20"/><rect x="42" y="2" width="20" height="20"/><rect x="2" y="22" width="20" height="20"/><rect x="22" y="22" width="20" height="20"/></g><g fill="#9e0f2a" font-size="13" font-weight="800" text-anchor="middle" font-family="sans-serif"><text x="12" y="17">?</text><text x="52" y="17">?</text><text x="12" y="37">?</text><text x="32" y="37">?</text></g></svg><b>타일 열기</b><span>? 타일이 몇 칸씩 열려요</span></label>
+      <label class="mode"><input type="radio" name="mode" value="spot"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="60" height="40" rx="5" fill="#1b1416"/><circle cx="26" cy="20" r="11" fill="#e0b896"/><circle cx="26" cy="20" r="11" fill="none" stroke="#ffd23f" stroke-width="1.5"/></svg><b>스포트라이트</b><span>어둠 속 불빛이 점점 커져요</span></label>
+      <label class="mode"><input type="radio" name="mode" value="random"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="29" height="19" rx="3" fill="#f3e6e8"/><rect x="33" y="2" width="29" height="19" rx="3" fill="#c99a7c"/><rect x="2" y="23" width="29" height="19" rx="3" fill="#ffd23f"/><rect x="33" y="23" width="29" height="19" rx="3" fill="#1b1416"/></svg><b>섞어서</b><span>문제마다 넷 중 하나로 바뀌어요</span></label>
+    </div>
     <div class="opts">
-      <label>공개 방식 <select id="mode"><option value="random">문제마다 랜덤</option><option value="zoom">점점 넓게</option><option value="mosaic">모자이크</option><option value="tiles">타일 열기</option><option value="spot">스포트라이트</option></select></label>
-      <label>힌트 단계 <select id="steps"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
-      <label>처음 보여줄 부위 <select id="part"><option value="any">랜덤</option><option value="eye">눈</option><option value="eyes">두 눈</option><option value="nose">코</option><option value="mouth">입</option><option value="brow">눈썹</option></select></label>
-      <label>제한 시간 <select id="timer"><option value="0">없음</option><option value="10">10초</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="60">60초</option></select></label>
-      <label><input type="checkbox" id="sound" checked> 효과음</label>
+      <label id="partWrap">처음 보여줄 부위 <select id="part"><option value="any">랜덤</option><option value="eye">눈</option><option value="eyes">두 눈</option><option value="nose">코</option><option value="mouth">입</option><option value="brow">눈썹</option></select></label>
+      <label>제한 시간 <select id="timer"><option value="0" selected>없음</option><option value="10">10초</option><option value="15">15초</option><option value="20">20초</option><option value="30">30초</option><option value="60">60초</option></select></label>
+      <details class="more"><summary>세부 설정</summary><div>
+        <label>힌트 단계 <select id="steps"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+        <label><input type="checkbox" id="sound" checked> 효과음</label>
+      </div></details>
       <button class="go" id="start" disabled>퀴즈 시작</button>
     </div>
     <p class="note">사진은 이 브라우저 안에서만 처리되고 어디에도 올라가지 않아요. 얼굴을 못 찾은 사진은 가운데 근처를 랜덤으로 잘라 보여줍니다.</p>
@@ -111,16 +139,15 @@ kbd{font:inherit;border:1px solid rgba(255,255,255,.5);border-radius:5px;padding
 
   <section id="game" hidden>
     <div class="stage">
-      <div class="screen"><canvas id="cv"></canvas><div class="tbar" id="tbar"></div><div class="cho" id="choBox" aria-live="polite"></div><button class="clock" id="clock" aria-label="남은 시간, 누르면 멈춤"><b id="sec"></b></button><div class="answer" id="ans"></div></div>
+      <div class="screen"><canvas id="cv"></canvas><div class="tbar" id="tbar"></div><div class="cho" id="choBox" aria-live="polite"></div><button class="clock" id="clock" aria-label="남은 시간, 누르면 멈춤"><b id="sec"></b></button><div class="intro" id="intro" aria-live="polite"><b id="introT"></b><span id="introS"></span></div><div class="answer" id="ans"></div></div>
       <div class="side">
         <div class="count" id="count"></div>
         <div class="meter" id="meter"></div>
-        <button class="go" id="hint">힌트: 더 넓게 보기</button>
-        <button id="cho">초성 힌트</button>
-        <button id="reveal">정답 공개</button>
-        <button id="reroll">다시 섞기</button>
-        <button id="next">다음 문제</button>
-        <p class="keys"><kbd>Space</kbd> 힌트 · <kbd>Enter</kbd> 정답 · <kbd>→</kbd> 다음 · <kbd>C</kbd> 초성 · <kbd>P</kbd> 시간 멈춤</p>
+        <button class="go big" id="hint">힌트</button>
+        <button class="big" id="reveal">정답 공개</button>
+        <button class="go big" id="next" hidden>다음 문제</button>
+        <div class="minor"><button id="cho">초성 보기</button><button id="reroll">다른 부위</button></div>
+        <p class="keys"><kbd>Space</kbd> 힌트 · <kbd>Enter</kbd> 정답 / 다음 · <kbd>C</kbd> 초성</p>
       </div>
     </div>
   </section>
@@ -231,7 +258,7 @@ drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function pickStart(it){
-  const W=it.img.naturalWidth,H=it.img.naturalHeight,want=$('part').value;
+  const W=it.img.naturalWidth,H=it.img.naturalHeight,want=$('partWrap').hidden?'any':$('part').value;
   if(it.regions.length){
     let c=it.regions.filter(r=>want==='any'||r.k===want);
     if(!c.length)c=it.regions;
@@ -302,7 +329,7 @@ function targets(W,H){
     const ca=cen(a),cz=cen(z),cx=ca.x+(cz.x-ca.x)*t*t,cy=ca.y+(cz.y-ca.y)*t*t;
     return {view:{x:cx-w/2,y:cy-h/2,w,h},mos:0,spotR:0,cover:0};
   }
-  if(cur.mode==='mosaic')return {view:fv,mos:5*Math.pow(10,t),spotR:0,cover:0}; // 가로 칸 수 5 → 50
+  if(cur.mode==='mosaic')return {view:fv,mos:8*Math.pow(50/8,t),spotR:0,cover:0}; // 가로 칸 수 8 → 50
   if(cur.mode==='spot')return {view:fv,mos:0,spotR:Math.min(W,H)*(.13+.3*t),cover:.94};
   return {view:fv,mos:0,spotR:0,cover:0};
 }
@@ -406,22 +433,37 @@ function ui(){
   const n=+$('steps').value;
   $('count').innerHTML=`${qi+1} / ${order.length}<small>${esc(MODES[cur.mode])}${cur.mode==='zoom'?' · '+esc(cur.start.label):''} · ${cur.revealed?'정답 공개':`힌트 ${step}/${n}`}</small>`;
   $('meter').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<step||cur.revealed?'on':''}"></i>`).join('');
-  $('hint').textContent='힌트: '+{zoom:'더 넓게 보기',mosaic:'더 선명하게',tiles:'타일 더 열기',spot:'불빛 키우기'}[cur.mode];
+  $('hint').textContent='힌트 · '+{zoom:'더 넓게',mosaic:'더 선명하게',tiles:'타일 열기',spot:'불빛 키우기'}[cur.mode];
+  $('hint').hidden=$('reveal').hidden=cur.revealed;$('next').hidden=!cur.revealed;
+  $('reroll').hidden=cur.mode!=='zoom'||cur.revealed;$('cho').hidden=cur.revealed;
   $('hint').disabled=cur.revealed||step>=n;
   $('cho').disabled=cur.revealed||cur.cho;
-  $('reroll').disabled=cur.revealed||cur.mode==='mosaic';
+  $('reroll').disabled=cur.revealed;
   $('choBox').textContent=chosung(cur.it.name);
   $('choBox').classList.toggle('show',cur.cho&&!cur.revealed);
   $('ans').textContent=cur.it.name;$('ans').classList.toggle('show',cur.revealed);
   $('next').textContent=qi+1<order.length?'다음 문제':'끝내기';
 }
 function load(){
-  const it=order[qi],sel=$('mode').value;
+  const it=order[qi],sel=modeVal();
   const mode=sel==='random'?Object.keys(MODES)[Math.random()*4|0]:sel;
   const start=pickStart(it),limit=+$('timer').value*1000;
   cur={it,mode,start,fr:faceRect(it,start),revealed:false,cho:false,ph:Math.random()*6.28,t0:performance.now(),limit,left:limit,running:limit>0,lastSec:null,tiles:null};
   step=0;if(mode==='tiles')setupTiles();snap=true;ui();
+  showIntro();
 }
+const INTRO={zoom:'힌트를 누를수록 넓어져요',mosaic:'힌트를 누를수록 선명해져요',tiles:'힌트를 누를수록 타일이 열려요',spot:'힌트를 누를수록 불빛이 커져요'};
+let introT=0;
+function showIntro(){
+  // 방식이 바뀔 때(첫 문제 포함)만 안내
+  if(cur.mode===lastMode)return;lastMode=cur.mode;
+  $('introT').textContent=MODES[cur.mode];$('introS').textContent=INTRO[cur.mode];
+  $('intro').classList.add('show');clearTimeout(introT);introT=setTimeout(()=>$('intro').classList.remove('show'),2000);
+}
+let lastMode=null;
+function modeVal(){return (document.querySelector('input[name=mode]:checked')||{}).value||'zoom'}
+function syncPart(){$('partWrap').hidden=modeVal()!=='zoom'}
+document.querySelectorAll('input[name=mode]').forEach(x=>x.addEventListener('change',syncPart));syncPart();
 function reveal(timeout){
   if(!cur||cur.revealed)return;
   cur.revealed=true;cur.running=false;
@@ -429,7 +471,7 @@ function reveal(timeout){
   openTiles(performance.now());ui();
 }
 function start(){
-  unlockAudio();
+  unlockAudio();lastMode=null;
   order=shuffle(items.slice());qi=0;
   $('setup').hidden=true;$('end').hidden=true;$('game').hidden=false;$('back').hidden=false;
   requestAnimationFrame(load);
@@ -461,7 +503,7 @@ addEventListener('keydown',e=>{
   if($('game').hidden||!cur||e.target.matches('input,select'))return;
   const k=e.key;
   if(k===' '){e.preventDefault();$('hint').click()}
-  else if(k==='Enter'){e.preventDefault();reveal(false)}
+  else if(k==='Enter'){e.preventDefault();if(cur.revealed)next();else reveal(false)}
   else if(k==='ArrowRight'){e.preventDefault();next()}
   else if(k==='c'||k==='C'||k==='ㅊ')$('cho').click();
   else if(k==='p'||k==='P'||k==='ㅔ')togglePause();
